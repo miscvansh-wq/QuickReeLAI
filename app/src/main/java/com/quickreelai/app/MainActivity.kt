@@ -39,11 +39,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -53,7 +55,6 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.ui.PlayerView
-import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -139,7 +140,12 @@ fun QuickReelApp() {
             },
             onExport = {
                 val bp = state.blueprint ?: return@PreviewExportScreen
-                state = state.copy(isExporting = true, exportProgress = "Rendering 9:16 Short...", exportedMessage = null, errorMessage = null)
+                state = state.copy(
+                    isExporting = true,
+                    exportProgress = "Rendering 9:16 Short...",
+                    exportedMessage = null,
+                    errorMessage = null
+                )
                 exportShortVideo(
                     context = context,
                     blueprint = bp,
@@ -358,7 +364,6 @@ private fun PreviewExportScreen(
             )
         }
 
-        // 9:16 Vertical Preview Window
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -482,7 +487,7 @@ private fun exportShortVideo(
             )
             .build()
 
-        val videoEffects = mutableListOf(
+        val videoEffects = mutableListOf<Effect>(
             Presentation.createForWidthAndHeight(
                 1080,
                 1920,
@@ -492,9 +497,8 @@ private fun exportShortVideo(
 
         if (seg.captionText.isNotBlank()) {
             val captionBitmap = createCaptionBitmap(seg.captionText, 1080, 1920)
-            videoEffects.add(
-                OverlayEffect(ImmutableList.of(BitmapOverlay.createStaticBitmapOverlay(captionBitmap)))
-            )
+            val overlay: TextureOverlay = BitmapOverlay.createStaticBitmapOverlay(captionBitmap)
+            videoEffects.add(OverlayEffect(listOf(overlay)))
         }
 
         EditedMediaItem.Builder(mediaItem)
@@ -535,6 +539,4 @@ private fun createCaptionBitmap(text: String, width: Int, height: Int): Bitmap {
     val canvas = Canvas(bitmap)
 
     val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AndroidColor.WHITE
-        textSize = 58f
-        typeface = Typeface.create(Typeface.DEFAULT, 
+        
