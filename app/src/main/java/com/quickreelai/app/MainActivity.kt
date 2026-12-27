@@ -539,4 +539,54 @@ private fun createCaptionBitmap(text: String, width: Int, height: Int): Bitmap {
     val canvas = Canvas(bitmap)
 
     val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        
+        color = AndroidColor.WHITE
+        textSize = 58f
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+
+    val maxTextWidth = (width * 0.82f).toInt()
+    val layout = StaticLayout.Builder.obtain(text, 0, text.length, textPaint, maxTextWidth)
+        .setAlignment(Layout.Alignment.ALIGN_CENTER)
+        .build()
+
+    val left = (width - maxTextWidth) / 2f
+    val top = height * 0.72f
+    val padX = 28f
+    val padY = 20f
+
+    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = AndroidColor.argb(175, 0, 0, 0)
+    }
+    val rect = RectF(left - padX, top - padY, left + maxTextWidth + padX, top + layout.height + padY)
+    canvas.drawRoundRect(rect, 28f, 28f, bgPaint)
+
+    canvas.save()
+    canvas.translate(left, top)
+    layout.draw(canvas)
+    canvas.restore()
+    return bitmap
+}
+
+private fun saveVideoToGallery(context: Context, file: File): String {
+    return try {
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/QuickReelAI")
+            }
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+        if (uri != null) {
+            resolver.openOutputStream(uri)?.use { out ->
+                file.inputStream().use { input -> input.copyTo(out) }
+            }
+            "Saved to Gallery (Movies/QuickReelAI) ✓"
+        } else {
+            "Saved to: ${file.absolutePath}"
+        }
+    } catch (e: Exception) {
+        "Exported to cache (${e.message})"
+    }
+}
